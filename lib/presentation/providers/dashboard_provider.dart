@@ -36,11 +36,13 @@ class DashboardProvider extends ChangeNotifier {
 
   Future<void> initialize() async {
     _state = LoadState.loading;
+    _error = null;
     _safeNotify();
     try {
       await _repository.connect();
-      _balance = 1154;
+      _balance = _repository.currentBalance;
       _transactions = await _repository.fetchTransactions(_filter);
+      _connected = _repository.isConnected;
       _state = LoadState.ready;
       _bindStreams();
     } on ApiDisconnectedException catch (e) {
@@ -54,6 +56,11 @@ class DashboardProvider extends ChangeNotifier {
   }
 
   void _bindStreams() {
+    for (final sub in _subs) {
+      sub.cancel();
+    }
+    _subs.clear();
+
     _subs.add(
       _repository.balanceStream.listen((value) {
         if (_balance == value) return;
@@ -83,6 +90,7 @@ class DashboardProvider extends ChangeNotifier {
     _safeNotify();
     try {
       _transactions = await _repository.fetchTransactions(filter);
+      _error = null;
       _safeNotify();
     } on ApiDisconnectedException catch (e) {
       _error = e.message;
@@ -102,6 +110,7 @@ class DashboardProvider extends ChangeNotifier {
     for (final sub in _subs) {
       sub.cancel();
     }
+    _subs.clear();
     super.dispose();
   }
 }

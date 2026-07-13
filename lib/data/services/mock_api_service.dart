@@ -1,20 +1,35 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../models/dashboard_snapshot.dart';
 import '../models/payment_card.dart';
 import '../models/transaction.dart';
 import '../models/user_profile.dart';
 
-/// Simulates a remote API with fixed mock data.
 class MockApiService {
-  MockApiService();
+  MockApiService({
+    this.liveUpdateInterval = const Duration(seconds: 4),
+    this.firstDisconnectAfter = const Duration(seconds: 14),
+    this.maxBackoff = const Duration(seconds: 8),
+  });
+
+  final Duration liveUpdateInterval;
+  final Duration firstDisconnectAfter;
+  final Duration maxBackoff;
 
   final _balanceController = StreamController<double>.broadcast();
   final _transactionsController =
       StreamController<List<Transaction>>.broadcast();
   final _connectionController = StreamController<bool>.broadcast();
 
+  Timer? _liveTimer;
+  Timer? _disconnectTimer;
+  Timer? _reconnectTimer;
+
   bool _connected = true;
+  int _reconnectAttempt = 0;
+  int _liveTick = 0;
+  bool _seeded = false;
 
   double _balance = 1154;
   late List<Transaction> _transactions;
@@ -36,13 +51,17 @@ class MockApiService {
   Future<void> connect() async {
     await Future<void>.delayed(const Duration(milliseconds: 350));
     _seed();
-    _connected = true;
-    _connectionController.add(true);
-    _balanceController.add(_balance);
-    _transactionsController.add(_transactions);
+    _setConnected(true);
+    _reconnectAttempt = 0;
+    _pushSnapshot();
+    _startLiveUpdates();
+    _scheduleDisconnect();
   }
 
   void _seed() {
+    if (_seeded) return;
+    _seeded = true;
+
     _user = const UserProfile(
       name: 'Tayyab Sohail',
       email: 'tayyabsohailbd@gmail.com',
@@ -134,6 +153,61 @@ class MockApiService {
     ];
   }
 
+  void _pushSnapshot() {
+    _balanceController.add(_balance);
+    _transactionsController.add(List.unmodifiable(_transactions));
+  }
+
+  void _setConnected(bool value) {
+    _connected = value;
+    _connectionController.add(value);
+  }
+
+  void _startLiveUpdates() {
+    _liveTimer?.cancel();
+    _liveTimer = Timer.periodic(liveUpdateInterval, (_) {
+      if (!_connected) return;
+      _liveTick++;
+      final delta = _liveTick.isEven ? 12.5 : -7.25;
+      _balance = double.parse((_balance + delta).toStringAsFixed(2));
+      _balanceController.add(_balance);
+    });
+  }
+
+  void _scheduleDisconnect() {
+    _disconnectTimer?.cancel();
+    _disconnectTimer = Timer(firstDisconnectAfter, _simulateDisconnect);
+  }
+
+  void _simulateDisconnect() {
+    if (!_connected) return;
+    _setConnected(false);
+    _liveTimer?.cancel();
+    _reconnectWithBackoff();
+  }
+
+  void _reconnectWithBackoff() {
+    _reconnectTimer?.cancel();
+    final delayMs = math
+        .min(
+          1000 * math.pow(2, _reconnectAttempt).toInt(),
+          maxBackoff.inMilliseconds,
+        )
+        .toInt();
+    _reconnectAttempt++;
+    _reconnectTimer = Timer(Duration(milliseconds: delayMs), () {
+      _setConnected(true);
+      _reconnectAttempt = 0;
+      _pushSnapshot();
+      _startLiveUpdates();
+      _disconnectTimer?.cancel();
+      _disconnectTimer = Timer(
+        const Duration(seconds: 45),
+        _simulateDisconnect,
+      );
+    });
+  }
+
   List<SpendPoint> spendSeriesFor(TimeFilter filter) {
     switch (filter) {
       case TimeFilter.weekly:
@@ -179,7 +253,6 @@ class MockApiService {
   }) async {
     await _ensureConnected();
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    // Filters are mocked — weekly returns the full seeded list.
     switch (filter) {
       case TimeFilter.today:
         return _transactions.take(2).toList();
@@ -210,6 +283,9 @@ class MockApiService {
   }
 
   Future<void> dispose() async {
+    _liveTimer?.cancel();
+    _disconnectTimer?.cancel();
+    _reconnectTimer?.cancel();
     await _balanceController.close();
     await _transactionsController.close();
     await _connectionController.close();

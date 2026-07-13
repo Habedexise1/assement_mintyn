@@ -14,6 +14,7 @@ class FinanceRepository {
   Stream<bool> get connectionStream => _api.connectionStream;
 
   bool get isConnected => _api.isConnected;
+  double get currentBalance => _api.currentBalance;
   UserProfile get user => _api.user;
   List<PaymentCard> get cards => _api.cards;
   List<String> get recentTransferAvatars => _api.recentTransferAvatars;
