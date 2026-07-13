@@ -49,7 +49,10 @@ void main() {
   });
 
   test('DashboardProvider initializes with mocked data', () async {
-    final api = MockApiService();
+    final api = MockApiService(
+      liveUpdateInterval: const Duration(days: 1),
+      firstDisconnectAfter: const Duration(days: 1),
+    );
     final repo = FinanceRepository(api);
     final dashboard = DashboardProvider(repo);
 
