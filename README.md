@@ -4,19 +4,16 @@ Interactive Flutter implementation of the **Dashboard** and **Cards** screens fr
 
 ## Demo
 
-Record a short emulator/simulator clip after `flutter run`, then drop it here:
+[Watch emulator recording](docs/demo.mp4)
 
-```text
-docs/demo.gif   # or demo.mp4
-```
+![App demo](docs/demo.gif)
 
-Suggested capture flow (≈20–30s):
+Capture flow:
 
-1. Open Dashboard — balance animates on live updates  
-2. Open drawer → **Credit Card**  
-3. Swipe the card carousel, toggle **Freeze** / **Reveal**  
-4. Open **Card Transactions** (chart + history)  
-5. Pull-to-refresh and wait for the reconnect banner (simulated disconnect)
+1. Dashboard with live balance updates  
+2. Drawer → Credit Card / My Activity  
+3. Card carousel, Freeze / Reveal, Card Transactions  
+4. Simulated disconnect banner with automatic reconnect  
 
 ## Features
 
@@ -24,10 +21,10 @@ Suggested capture flow (≈20–30s):
 - **Cards** — physical/virtual tabs, carousel, freeze/reveal, card settings toggles  
 - **Card Transaction** — bank card preview, spend area chart (`fl_chart`), history  
 - **My Activity** — reachable from the drawer (bonus screen from the same design set)  
-- **Mock API** — streamed balance/transactions, simulated disconnect + exponential backoff reconnect  
+- **Mock API** — streamed balance updates, simulated disconnect + exponential backoff reconnect  
 - **Animations** — staggered fade/slide entrances, balance switcher, carousel scale, chip transitions  
 - **State management** — `provider` with thin repository over `MockApiService`  
-- **Tests** — unit tests for models/API formatting + widget tests for Dashboard
+- **Tests** — unit tests for models/API/Cards + widget tests for Dashboard  
 
 ## Architecture
 
@@ -39,60 +36,51 @@ lib/
 │   ├── repositories/
 │   └── services/   # MockApiService (streams + resilience)
 └── presentation/
-    ├── providers/  # ChangeNotifiers (granular notify)
+    ├── providers/  # ChangeNotifiers
     ├── screens/
-    └── widgets/    # reusable UI building blocks
+    └── widgets/
 ```
 
-OOP boundaries:
-
 - **Models** — immutable value objects with `copyWith`  
-- **Service** — data/source of truth + real-time simulation  
+- **Service** — mock source of truth + real-time simulation  
 - **Repository** — app-facing API (swap for a real backend later)  
-- **Providers** — UI state; avoid rebuilding unrelated subtrees where practical  
+- **Providers** — UI state with guarded `notifyListeners`  
 
 ## Setup
 
-**Requirements:** Flutter **3.22+** / Dart **3.4+** (developed on Flutter 3.44 / Dart 3.12).
+**Requirements:** Flutter **3.22+** / Dart **3.4+**
 
 ```bash
-git clone <your-repo-url>
-cd testt
+git clone https://github.com/Habedexise1/assement_mintyn.git
+cd assement_mintyn
 flutter pub get
 flutter run
 ```
 
-Run tests:
-
 ```bash
 flutter test
-```
-
-Analyze:
-
-```bash
 flutter analyze
 ```
 
 ## Implementation notes
 
-- Design tokens (`AppColors`, `AppSpacing`, Inter via `google_fonts`) mirror the dark Figma UI (near-black surfaces, `#1A73E8` accents, blue credits / red debits).  
-- Live updates use broadcast streams; providers skip `notifyListeners` when values are unchanged.  
-- Offline simulation surfaces a **Reconnecting…** banner; mutating card settings while offline reports an error without crashing.  
-- Layouts use flexible rows/`Expanded` and scroll views so phones of different heights remain usable.  
-- Reference screenshots used during implementation live under `assets/design/` (not required at runtime).
+- Design tokens (`AppColors`, `AppSpacing`, Inter via `google_fonts`) mirror the dark Figma UI.  
+- Live balance updates emit on a timer; providers skip rebuilds when values are unchanged.  
+- After ~14s the mock API disconnects, shows a **Reconnecting…** banner, then reconnects with exponential backoff.  
+- Layouts use flexible rows/`Expanded` and scroll views for common phone sizes.  
+- Reference screenshots live under `assets/design/`.  
 
 ## Assessment checklist mapping
 
 | Criterion | Approach |
 |-----------|----------|
-| Accuracy to design | Pixel-close layout from provided Dashboard / Cards screenshots |
+| Accuracy to design | Layout from Dashboard / Cards Figma screenshots |
 | Animations | `flutter_animate` + `AnimatedSwitcher` / `PageView` scale |
 | Architecture | Layered OOP + Provider |
-| Real-time + resilience | Streams + reconnect backoff |
-| Performance | `ListView` / `PageView.builder`, const widgets where possible |
+| Real-time + resilience | Streams + disconnect / backoff reconnect |
+| Performance | `ListView` / `PageView.builder`, guarded notifies |
 | Testing | Unit + widget tests |
-| Git history | Commit in logical slices when publishing |
+| Git history | Logical commits for features |
 
 ## License
 
