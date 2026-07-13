@@ -66,7 +66,6 @@ class MastercardLogo extends StatelessWidget {
   }
 }
 
-/// Gold EMV chip from Figma (`chip.svg`).
 class EmvChip extends StatelessWidget {
   const EmvChip({super.key, this.height = 34});
 
@@ -153,7 +152,6 @@ class BankCardWidget extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header: chip sits lower-left; Mastercard sits top-right (Figma).
                   SizedBox(
                     height: compact ? 48 : 56,
                     child: Stack(

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../providers/profile_provider.dart';
+import '../screens/activity/activity_screen.dart';
 import '../screens/cards/cards_screen.dart';
 import 'settings_tile.dart';
 
@@ -102,6 +103,16 @@ class AppDrawer extends StatelessWidget {
                   Navigator.pop(context);
                   Navigator.of(context).push(
                     _fadeRoute(const CardsScreen()),
+                  );
+                },
+              ),
+              SettingsTile(
+                icon: Icons.bar_chart_rounded,
+                label: 'My Activity',
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(context).push(
+                    _fadeRoute(const ActivityScreen()),
                   );
                 },
               ),

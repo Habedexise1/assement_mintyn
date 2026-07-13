@@ -20,7 +20,6 @@ class SettingsTile extends StatelessWidget {
   final IconData? icon;
   final String? svgAsset;
   final double svgSize;
-  /// When true, forces the SVG to a single color (used by card settings icons).
   final bool tintSvg;
   final String label;
   final VoidCallback? onTap;

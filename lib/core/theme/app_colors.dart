@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens mapped from the Figma dark fintech UI.
 abstract final class AppColors {
   static const background = Color(0xFF0B0B0B);
   static const surface = Color(0xFF161616);
   static const surfaceElevated = Color(0xFF1C1C1C);
   static const surfaceMuted = Color(0xFF222222);
   static const border = Color(0xFF2A2A2A);
-  /// Profile drawer header divider (Figma).
   static const divider = Color(0xFF272729);
 
   static const primary = Color(0xFF1A73E8);
   static const primaryBright = Color(0xFF2D7FF9);
-  /// Edit pencil on white badge (Figma profile header).
   static const editAccent = Color(0xFF8A38F5);
 
   static const textPrimary = Color(0xFFFFFFFF);
